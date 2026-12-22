@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CraftPose — Minecraft Thumbnail Studio</title>
+<style>
+:root{--bg:#111318;--panel:#1b1e25;--panel2:#222630;--line:#343a46;--text:#eef2f8;--muted:#9ba6b5;--blue:#69baff;--blue2:#2b5b82;--green:#73d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{background:#2a303b;color:var(--text);border:1px solid #414a59;border-radius:7px;padding:8px 11px;cursor:pointer;transition:.15s}button:hover{border-color:var(--blue);background:#333d4b}button:active{transform:translateY(1px)}button.primary{background:#24618d;border-color:#367db1}button.active{background:#234663;border-color:#64b9ff;color:white}
+header{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 15px;gap:12px;background:#191c22}
+.brand{font-weight:850;font-size:16px;letter-spacing:.5px}.brand b{color:var(--blue)}.sub{color:var(--muted);font-size:12px}.grow{flex:1}
+.layout{height:calc(100vh - 54px);min-height:480px;display:grid;grid-template-columns:224px minmax(280px,1fr) 276px;gap:1px;background:var(--line)}
+.panel{background:var(--panel);overflow:auto;padding:13px}.panel h3{margin:5px 0 11px;color:#aab5c4;font-size:11px;letter-spacing:1.15px;text-transform:uppercase}
+.section{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.small{font-size:11px;color:var(--muted);line-height:1.5}.row{display:flex;align-items:center;gap:7px}.row>*{min-width:0}.row.space{justify-content:space-between}
+.treebtn{display:flex;width:100%;justify-content:space-between;text-align:left;margin:3px 0;background:#242a33;border-color:transparent}.treebtn.sel{background:#244a68;border-color:#4b9ad1}.treebtn span:last-child{color:#8e9bac;font-size:11px}
+.viewport{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#343c49,#15181e 73%)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.tools{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}.tools button{background:#1b2029eF}
+.status{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;color:#b9c3cf;font-size:11px}.status span{background:#171b22d9;padding:7px 9px;border-radius:6px}
+label{display:block;color:#aeb8c6;font-size:11px;margin:10px 0 5px}.rangehead{display:flex;justify-content:space-between}.rangehead output{color:var(--blue);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--blue)}select{background:#272e38;color:var(--text);border:1px solid #424b58;border-radius:6px;padding:8px;width:100%}
+.file{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#2a303b;border:1px solid #414a59;border-radius:7px;padding:8px 10px}.file input{display:none}
+.chip{display:inline-block;padding:3px 7px;border-radius:5px;background:#27333d;color:#a9d8fa;font-size:10px}
+.notice{padding:9px;background:#252d37;border:1px solid #394451;border-radius:7px;color:#b8c5d3;font-size:11px;line-height:1.5}
+.key{border:1px solid #566170;border-radius:4px;padding:1px 5px;color:#c9d2dc;font-size:10px}
+#fatal{display:none;position:absolute;z-index:10;inset:50px 20px auto;background:#442b2b;border:1px solid #a55;color:#ffe1e1;padding:12px;border-radius:8px}
+@media(max-width:900px){.layout{grid-template-columns:180px minmax(250px,1fr)}.right{display:none}}
+@media(max-width:600px){header .sub{display:none}.layout{grid-template-columns:1fr}.left{display:none}.right{display:block;position:absolute;right:0;top:54px;bottom:0;width:245px;z-index:4;box-shadow:-10px 0 30px #0008}.viewport{height:calc(100vh - 54px)}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+ <div class="brand">CRAFT<b>POSE</b></div><div class="sub">Minecraft Thumbnail Studio · Beta</div><div class="grow"></div>
+ <label class="file" style="margin:0"><input id="skinFile" type="file" accept="image/png,image/jpeg">▧ Skin laden</label>
+ <button id="resetBtn">↺ Zurücksetzen</button><button class="primary" id="exportBtn">↓ PNG exportieren</button>
+</header>
+<div class="layout">
+<aside class="panel left">
+ <div class="section"><h3>Outliner</h3>
+  <button class="treebtn sel" data-bone="root">▣ Minecraft-Spieler <span>ROOT</span></button>
+  <button class="treebtn" data-bone="head">　Kopf <span>HEAD</span></button>
+  <button class="treebtn" data-bone="spine">　Oberkörper <span>SPINE</span></button>
+  <button class="treebtn" data-bone="armL">　Linker Arm <span>ARM.L</span></button>
+  <button class="treebtn" data-bone="armR">　Rechter Arm <span>ARM.R</span></button>
+  <button class="treebtn" data-bone="legL">　Linkes Bein <span>LEG.L</span></button>
+  <button class="treebtn" data-bone="legR">　Rechtes Bein <span>LEG.R</span></button>
+ </div>
+ <div class="section"><h3>Rig-Werkzeuge</h3>
+  <button id="selectTool" class="active" style="width:100%;margin-bottom:6px">↖ Auswählen / Ziehen</button>
+  <button id="rotateTool" style="width:100%">⟳ Bone rotieren</button>
+  <p class="small">Tipp: Klicke einen Körperteil an, um seinen Bone auszuwählen. Ziehe die gelben Gelenkpunkte, um die Pose zu verändern.</p>
+ </div>
+ <div class="section"><h3>Ansicht</h3><div class="row"><button id="frontBtn" style="flex:1">Front</button><button id="sideBtn" style="flex:1">Seite</button><button id="isoBtn" style="flex:1" class="active">3/4</button></div><label>Zoom</label><input id="zoom" type="range" min="4" max="12" step=".1" value="7.5"></div>
+ <div class="notice">Maus: Szene drehen · Mausrad: Zoom · Klick: Bone wählen · Ziehen: Gelenk bewegen</div>
+</aside>
+<section class="viewport" id="viewport">
+ <div class="tools"><button id="gridBtn" class="active">▦ Raster</button><button id="bonesBtn" class="active">✣ Bones</button><button id="lightBtn">☼ Licht</button></div>
+ <div id="fatal"></div>
+ <div class="status"><span id="statusText">Bereit · Wähle einen Bone aus</span><span>3D VIEWPORT · CraftPose</span></div>
+</section>
+<aside class="panel right">
+ <div class="section"><h3>Bone-Eigenschaften</h3><div class="row space"><b id="boneName">Root / Ganzes Rig</b><span class="chip" id="boneTag">ROOT</span></div>
+  <p class="small" id="boneHelp">Wähle einen Bone im Outliner oder direkt im Viewport.</p>
+  <div id="axes">
+   <div class="rangehead"><label for="rx">Rotation X</label><output id="vx">0°</output></div><input id="rx" type="range" min="-180" max="180" value="0">
+   <div class="rangehead"><label for="ry">Rotation Y</label><output id="vy">0°</output></div><input id="ry" type="range" min="-180" max="180" value="0">
+   <div class="rangehead"><label for="rz">Rotation Z</label><output id="vz">0°</output></div><input id="rz" type="range" min="-180" max="180" value="0">
+  </div>
+  <button id="zeroBtn" style="width:100%;margin-top:12px">Bone neutral stellen</button>
+ </div>
+ <div class="section"><h3>Pose Presets</h3><div class="row"><button data-pose="wave" style="flex:1">Winken</button><button data-pose="run" style="flex:1">Rennen</button></div><div class="row" style="margin-top:6px"><button data-pose="think" style="flex:1">Nachdenken</button><button data-pose="hero" style="flex:1">Held</button></div></div>
+ <div class="section"><h3>Thumbnail</h3><label>Bildformat</label><select id="format"><option value="16:9">YouTube · 1920 × 1080</option><option value="1:1">Quadrat · 1080 × 1080</option><option value="9:16">Shorts · 1080 × 1920</option></select><label>Hintergrund</label><select id="background"><option value="studio">Studio dunkel</option><option value="sky">Himmelblau</option><option value="void">Schwarz</option><option value="green">Chroma-Grün</option></select></div>
+ <div class="notice" id="skinStatus">Kein Skin geladen. Du kannst eine Minecraft-Skin-PNG importieren. Die Textur wird auf den Charakter gelegt (Vorschau-Mapping).</div>
+</aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id), host=$('viewport');
+let scene,camera,renderer,orbit,grid,character,selected='root',showBones=true,tool='select',dragTarget=null,skinTexture=null;
+const boneObjects={},boneMeshes={},boneLabels={};
+const names={root:'Root / Ganzes Rig',head:'Kopf',spine:'Oberkörper / Mitte',armL:'Linker Arm',armR:'Rechter Arm',legL:'Linkes Bein',legR:'Rechtes Bein'};
+const tags={root:'ROOT',head:'HEAD',spine:'SPINE',armL:'ARM.L',armR:'ARM.R',legL:'LEG.L',legR:'LEG.R'};
+const help={root:'Bewegt das gesamte Charakter-Rig.',head:'Kopf separat neigen und drehen.',spine:'Dreht den Oberkörper um die Mitte – ideal für dynamische Thumbnail-Posen.',armL:'Linken Arm an der Schulter drehen. Ziehe den gelben Punkt am Handgelenk.',armR:'Rechten Arm an der Schulter drehen. Ziehe den gelben Punkt am Handgelenk.',legL:'Linkes Bein an der Hüfte drehen.',legR:'Rechtes Bein an der Hüfte drehen.'};
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x252b35);
+ camera=new THREE.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,100);camera.position.set(5,3.8,7.2);
+ renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+ orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,1.65,0);orbit.enableDamping=true;
+ scene.add(new THREE.HemisphereLight(0xcfe5ff,0x514b53,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(4,8,5);key.castShadow=true;scene.add(key);
+ const fill=new THREE.DirectionalLight(0x76aaff,1.1);fill.position.set(-5,3,-4);scene.add(fill);
+ grid=new THREE.GridHelper(18,18,0x697482,0x414955);scene.add(grid);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x303640,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.035;floor.receiveShadow=true;scene.add(floor);
+ buildCharacter();window.addEventListener('resize',resize);animate();bind();
+}
+const mats={shirt:new THREE.MeshStandardMaterial({color:0x2782b5}),skin:new THREE.MeshStandardMaterial({color:0xd9a77f}),pants:new THREE.MeshStandardMaterial({color:0x354c8e}),shoe:new THREE.MeshStandardMaterial({color:0x252b35}),joint:new THREE.MeshStandardMaterial({color:0xffc44d,emissive:0x4a2b00})};
+function cube(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.part=true;parent.add(m);return m}
+function pivot(parent,name,x,y,z){const p=new THREE.Group();p.position.set(x,y,z);p.name=name;parent.add(p);boneObjects[name]=p;return p}
+function joint(parent,name,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mats.joint);m.position.set(x,y,z);m.name='handle_'+name;m.userData.bone=name;parent.add(m);boneMeshes[name]=m;return m}
+function buildCharacter(){
+ character=new THREE.Group();scene.add(character);boneObjects.root=character;
+ const pelvis=pivot(character,'pelvis',0,1.05,0);cube(pelvis,.72,.38,.38,mats.pants,0,0,0);
+ const torso=pivot(pelvis,'spine',0,.19,0);cube(torso,.78,.82,.4,mats.shirt,0,.42,0);
+ const neck=pivot(torso,'neck',0,.85,0);cube(neck,.22,.16,.22,mats.skin,0,.02,0);
+ const head=pivot(neck,'head',0,.14,0);cube(head,.62,.62,.62,mats.skin,0,.31,0);
+ // face details
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x26323e});cube(head,.075,.075,.018,eyeMat,-.14,.34,.319);cube(head,.075,.075,.018,eyeMat,.14,.34,.319);
+ const mouthMat=new THREE.MeshStandardMaterial({color:0x784c3d});cube(head,.17,.035,.02,mouthMat,0,.19,.32);
+ function arm(name,x){const a=pivot(torso,name,x,.76,0);cube(a,.25,.72,.3,mats.shirt,0,-.36,0);const elbow=pivot(a,name+'_elbow',0,-.72,0);cube(elbow,.235,.54,.28,mats.skin,0,-.27,0);joint(elbow,name,0,-.54,0);return a}
+ function leg(name,x){const l=pivot(pelvis,name,x,-.18,0);cube(l,.3,.76,.34,mats.pants,0,-.38,0);const knee=pivot(l,name+'_knee',0,-.76,0);cube(knee,.29,.58,.32,mats.pants,0,-.29,0);cube(knee,.31,.16,.43,mats.shoe,0,-.58,.055);joint(knee,name,0,-.58,0);return l}
+ arm('armL',-.53);arm('armR',.53);leg('legL',-.2);leg('legR',.2);
+ // shoulder/hip handles
+ for(const [n,p] of Object.entries({armL:boneObjects.armL,armR:boneObjects.armR,legL:boneObjects.legL,legR:boneObjects.legR,spine:torso,head:head}))joint(p,n,0,0,0);
+ // store handles at meaningful endpoints
+ addHandleToBone('armL',boneObjects.armL,0,-.68,0);addHandleToBone('armR',boneObjects.armR,0,-.68,0);addHandleToBone('legL',boneObjects.legL,0,-.72,0);addHandleToBone('legR',boneObjects.legR,0,-.72,0);
+ addHandleToBone('spine',torso,0,.42,.25);addHandleToBone('head',head,0,.31,.35);
+}
+function addHandleToBone(name,parent,x,y,z){const old=parent.children.find(o=>o.name==='handle_'+name);if(old)parent.remove(old);const h=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),mats.joint);h.position.set(x,y,z);h.name='handle_'+name;h.userData.bone=name;parent.add(h);boneMeshes[name]=h}
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}
+function selectBone(k){selected=k;document.querySelectorAll('[data-bone]').forEach(b=>b.classList.toggle('sel',b.dataset.bone===k));$('boneName').textContent=names[k];$('boneTag').textContent=tags[k];$('boneHelp').textContent=help[k];const o=boneObjects[k];['x','y','z'].forEach(a=>{let v=o?Math.round(THREE.MathUtils.radToDeg(o.rotation[a])):0;$('r'+a).value=v;$('v'+a).textContent=v+'°'});$('statusText').textContent='Ausgewählt: '+names[k]}
+function refreshSliders(){const o=boneObjects[selected];['x','y','z'].forEach(a=>{let v=Math.round(THREE.MathUtils.radToDeg(o.rotation[a]));$('r'+a).value=v;$('v'+a).textContent=v+'°'})}
+function setPose(type){const zero=()=>Object.values(boneObjects).forEach(o=>o.rotation.set(0,0,0));zero();
+ if(type==='wave'){boneObjects.armR.rotation.z=-2.25;boneObjects.armR.rotation.x=-.25;boneObjects.armL.rotation.z=.15;boneObjects.head.rotation.z=.12}
+ if(type==='run'){boneObjects.armR.rotation.z=-.85;boneObjects.armL.rotation.z=.85;boneObjects.legR.rotation.z=.65;boneObjects.legL.rotation.z=-.65;boneObjects.spine.rotation.x=-.12}
+ if(type==='think'){boneObjects.armR.rotation.z=-2.45;boneObjects.armR.rotation.x=-.3;boneObjects.head.rotation.z=.18;boneObjects.spine.rotation.z=-.08}
+ if(type==='hero'){boneObjects.armR.rotation.z=-2.9;boneObjects.armL.rotation.z=2.9;boneObjects.spine.rotation.x=-.08}
+ selectBone(selected)}
+function bind(){
+ document.querySelectorAll('[data-bone]').forEach(b=>b.addEventListener('click',()=>selectBone(b.dataset.bone)));
+ ['x','y','z'].forEach(a=>$('r'+a).addEventListener('input',e=>{boneObjects[selected].rotation[a]=THREE.MathUtils.degToRad(+e.target.value);$('v'+a).textContent=e.target.value+'°'}));
+ $('zeroBtn').onclick=()=>{boneObjects[selected].rotation.set(0,0,0);refreshSliders()};
+ $('resetBtn').onclick=()=>{Object.values(boneObjects).forEach(o=>o.rotation.set(0,0,0));character.position.set(0,0,0);selectBone('root')};
+ document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>setPose(b.dataset.pose));
+ $('gridBtn').onclick=()=>{grid.visible=!grid.visible;$('gridBtn').classList.toggle('active',grid.visible)};
+ $('bonesBtn').onclick=()=>{showBones=!showBones;Object.values(boneMeshes).forEach(m=>m.visible=showBones);$('bonesBtn').classList.toggle('active',showBones)};
+ $('lightBtn').onclick=()=>{const l=scene.children.find(o=>o.isDirectionalLight);l.intensity=l.intensity===3.1?1.2:3.1};
+ $('frontBtn').onclick=()=>{camera.position.set(0,2.4,8);orbit.target.set(0,1.55,0)};
+ $('sideBtn').onclick=()=>{camera.position.set(8,2.4,0);orbit.target.set(0,1.55,0)};
+ $('isoBtn').onclick=()=>{camera.position.set(5,3.8,7.2);orbit.target.set(0,1.55,0)};
+ $('zoom').oninput=e=>{camera.position.setLength(+e.target.value)};
+ $('format').onchange=()=>{const v=$('format').value;const [w,h]=v.split(':').map(Number);camera.aspect=w/h;camera.updateProjectionMatrix()};
+ $('background').onchange=()=>{const c={studio:0x252b35,sky:0x83b9e8,void:0x080a0e,green:0x00a83b}[$('background').value];scene.background=new THREE.Color(c)};
+ $('exportBtn').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='CraftPose-Thumbnail.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
+ $('skinFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);new THREE.TextureLoader().load(url,tex=>{tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;skinTexture=tex;const skinMat=new THREE.MeshStandardMaterial({map:tex});character.traverse(o=>{if(o.isMesh&&o.userData.part)o.material=skinMat});$('skinStatus').textContent='Skin geladen: '+f.name+' · Texturvorschau aktiv';URL.revokeObjectURL(url)},undefined,()=>{$('skinStatus').textContent='Skin konnte nicht geladen werden.'})};
+ // viewport picking: body click selects matching body group by raycast ancestry
+ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(character.children,true);if(!hits.length)return;let o=hits[0].object;while(o&&o!==character){if(o.name==='handle_'+o.userData.bone&&o.userData.bone){dragTarget=o.userData.bone;selectBone(dragTarget);orbit.enabled=false;return}o=o.parent}o=hits[0].object;while(o&&o.parent!==character&&o!==character){if(Object.keys(names).includes(o.name)){selectBone(o.name);return}o=o.parent}if(o&&Object.keys(names).includes(o.name))selectBone(o.name)});
+ renderer.domElement.addEventListener('pointerup',()=>{dragTarget=null;orbit.enabled=true});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!dragTarget)return;const dx=e.movementX,dy=e.movementY;const o=boneObjects[dragTarget];o.rotation.z+=dx*.012;o.rotation.x+=dy*.012;refreshSliders()});
+}
+try{init();selectBone('root')}catch(err){$('fatal').style.display='block';$('fatal').textContent='3D-Ansicht konnte nicht gestartet werden. Prüfe deine Internetverbindung und lade die Seite neu. Details: '+err.message}
+</script>
+</body></html>
